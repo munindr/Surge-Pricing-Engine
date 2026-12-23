@@ -1,0 +1,390 @@
+  ========================================================================================
+   SURGE PRICING & SLOT ALLOCATION ENGINE
+   Dynamic ride pricing and conflict-free driver allocation for an
+   airport shuttle and intercity cab aggregator.
+  ========================================================================================
+
+  ----------------------------------------------------------------------------------------
+  Drivers: 0 (0 on duty) | Ride requests: 0 (0 active)
+  ----------------------------------------------------------------------------------------
+    1. Add a driver
+    2. Change a driver's duty status
+    3. Request a ride (calculate fare + auto-allocate a driver)
+    4. View drivers
+    5. View ride requests / full pricing breakdown
+    6. View a driver's schedule
+    7. Cancel a ride (release the driver's slot)
+    8. Run built-in demo scenario
+    9. View pricing rules and caps
+    0. Exit
+  Select an option: 8
+
+  ========================================================================================
+  BUILT-IN DEMO SCENARIO: "Rainy Friday evening at the airport"
+  Runs on a separate demo copy - your own drivers and rides are untouched.
+  ========================================================================================
+
+  STEP 1 - Register 5 drivers; D5 is OFF DUTY, so 4 drivers are available.
+  ----------------------------------------------------------------------------------------
+  ID   Driver             Vehicle       Type            Duty      Active slot(s)
+  ----------------------------------------------------------------------------------------
+  D1   Ramesh Kumar       KA 01 AB 1234 Sedan           ON DUTY   free
+  D2   Suresh Patil       KA 01 CD 5678 SUV             ON DUTY   free
+  D3   Priya Nair         KA 05 MN 7788 Sedan           ON DUTY   free
+  D4   Imran Khan         KA 03 EF 9012 Hatchback       ON DUTY   free
+  D5   Deepak Rao         KA 51 GH 3456 Tempo Traveller OFF DUTY  -
+
+  STEP 2 - Request R1: early morning, clear weather, all 4 drivers free
+  ----------------------------------------------------------------------------------------
+  PRICING EXPLANATION - Ride R1 | Meera Iyer
+  ----------------------------------------------------------------------------------------
+  Route      : Kempegowda Airport T2 -> MG Road
+  Trip       : 8.0 km | pickup 06:15 | weather Clear | flight delay 0 min
+  Driver slot: 06:15-06:41 (estimated travel 16 min + 10 min pickup/handover buffer)
+
+  BASE FARE (before surge)
+        Flag-fall charge                                                     Rs. 40.00
+        Distance  8.0 km x Rs. 13.00/km                                     Rs. 104.00
+        Time      16 min x Rs. 1.50/min                                      Rs. 24.00
+        Base fare (flag-fall + distance + time)                             Rs. 168.00
+
+  SURGE FACTORS
+    1. Distance     8.0 km (5-15 km, medium trip)                                x1.08
+    2. Time of day  06:15 off-peak (no time surge)                               x1.00
+    3. Weather      Clear                                                        x1.00
+    4. Flight delay No flight delay                                              x1.00
+    5. Demand       4 on-duty free / 1 active (ratio 4.00)                       x1.00
+
+    Raw surge multiplier (product of all five factors)                           x1.08
+    Multiplier cap check (maximum x3.00)                                    within cap
+    Applied surge multiplier                                                     x1.08
+
+  FINAL PRICE
+    Base fare Rs. 168.00 x applied multiplier x1.08                         Rs. 181.44
+    Maximum fare cap (not reached)                                        Rs. 2,000.00
+    FINAL RIDE PRICE                                                        Rs. 181.00
+
+  DRIVER ALLOCATION
+    Outcome : ASSIGNED to D1 Ramesh Kumar (Sedan, KA 01 AB 1234)
+    Why     : least-loaded of 4 free on-duty drivers for 06:15-06:41 (0 assigned rides, 0
+              scheduled min before this ride; ties go by driver order).
+
+    TAKEAWAY: Shows the base fare with only the medium-distance band and no demand surge.
+
+  STEP 3 - Request R2: 08:00 morning peak, 35 km, rain, no flight delay
+  ----------------------------------------------------------------------------------------
+  PRICING EXPLANATION - Ride R2 | Rahul Verma
+  ----------------------------------------------------------------------------------------
+  Route      : Kempegowda Airport T2 -> Whitefield
+  Trip       : 35.0 km | pickup 08:00 | weather Rain | flight delay 0 min
+  Driver slot: 08:00-09:20 (estimated travel 70 min + 10 min pickup/handover buffer)
+
+  BASE FARE (before surge)
+        Flag-fall charge                                                     Rs. 40.00
+        Distance  35.0 km x Rs. 13.00/km                                    Rs. 455.00
+        Time      70 min x Rs. 1.50/min                                     Rs. 105.00
+        Base fare (flag-fall + distance + time)                             Rs. 600.00
+
+  SURGE FACTORS
+    1. Distance     35.0 km (>30 km, very long trip)                             x1.25
+    2. Time of day  08:00 morning peak (07:00-10:00)                             x1.25
+    3. Weather      Rain                                                         x1.20
+    4. Flight delay No flight delay                                              x1.00
+    5. Demand       4 on-duty free / 1 active (ratio 4.00)                       x1.00
+
+    Raw surge multiplier (product of all five factors)                          x1.875
+    Multiplier cap check (maximum x3.00)                                    within cap
+    Applied surge multiplier                                                    x1.875
+
+  FINAL PRICE
+    Base fare Rs. 600.00 x applied multiplier x1.875                      Rs. 1,125.00
+    Maximum fare cap (not reached)                                        Rs. 2,000.00
+    FINAL RIDE PRICE                                                      Rs. 1,125.00
+
+  DRIVER ALLOCATION
+    Outcome : ASSIGNED to D2 Suresh Patil (SUV, KA 01 CD 5678)
+    Why     : least-loaded of 4 free on-duty drivers for 08:00-09:20 (0 assigned rides, 0
+              scheduled min before this ride; ties go by driver order).
+
+    TAKEAWAY: Shows very-long-distance + morning-peak + rain factors multiplying together.
+
+  STEP 4 - Request R3: 18:30 evening peak, heavy rain, 45 min flight delay
+  ----------------------------------------------------------------------------------------
+  PRICING EXPLANATION - Ride R3 | Aarav Mehta
+  ----------------------------------------------------------------------------------------
+  Route      : Kempegowda Airport T2 -> Electronic City
+  Trip       : 24.5 km | pickup 18:30 | weather Heavy rain | flight delay 45 min
+  Driver slot: 18:30-19:29 (estimated travel 49 min + 10 min pickup/handover buffer)
+
+  BASE FARE (before surge)
+        Flag-fall charge                                                     Rs. 40.00
+        Distance  24.5 km x Rs. 13.00/km                                    Rs. 318.50
+        Time      49 min x Rs. 1.50/min                                      Rs. 73.50
+        Base fare (flag-fall + distance + time)                             Rs. 432.00
+
+  SURGE FACTORS
+    1. Distance     24.5 km (15-30 km, long trip)                                x1.15
+    2. Time of day  18:30 evening peak (17:00-21:00)                             x1.25
+    3. Weather      Heavy rain                                                   x1.35
+    4. Flight delay 45 min delay (31-60 min band)                                x1.15
+    5. Demand       4 on-duty free / 1 active (ratio 4.00)                       x1.00
+
+    Raw surge multiplier (product of all five factors)                         x2.2317
+    Multiplier cap check (maximum x3.00)                                    within cap
+    Applied surge multiplier                                                   x2.2317
+
+  FINAL PRICE
+    Base fare Rs. 432.00 x applied multiplier x2.2317                       Rs. 964.09
+    Maximum fare cap (not reached)                                        Rs. 2,000.00
+    FINAL RIDE PRICE                                                        Rs. 964.00
+
+  DRIVER ALLOCATION
+    Outcome : ASSIGNED to D3 Priya Nair (Sedan, KA 05 MN 7788)
+    Why     : least-loaded of 4 free on-duty drivers for 18:30-19:29 (0 assigned rides, 0
+              scheduled min before this ride; ties go by driver order).
+
+    TAKEAWAY: Shows four surge factors combining (distance, time, weather, flight delay).
+
+  STEP 5 - Request R4: overlaps R3; 3 free drivers compete with 2 active requests
+  ----------------------------------------------------------------------------------------
+  PRICING EXPLANATION - Ride R4 | Sneha Reddy
+  ----------------------------------------------------------------------------------------
+  Route      : Kempegowda Airport T2 -> Marathahalli
+  Trip       : 15.5 km | pickup 18:40 | weather Rain | flight delay 20 min
+  Driver slot: 18:40-19:21 (estimated travel 31 min + 10 min pickup/handover buffer)
+
+  BASE FARE (before surge)
+        Flag-fall charge                                                     Rs. 40.00
+        Distance  15.5 km x Rs. 13.00/km                                    Rs. 201.50
+        Time      31 min x Rs. 1.50/min                                      Rs. 46.50
+        Base fare (flag-fall + distance + time)                             Rs. 288.00
+
+  SURGE FACTORS
+    1. Distance     15.5 km (15-30 km, long trip)                                x1.15
+    2. Time of day  18:40 evening peak (17:00-21:00)                             x1.25
+    3. Weather      Rain                                                         x1.20
+    4. Flight delay 20 min delay (1-30 min band)                                 x1.08
+    5. Demand       3 on-duty free / 2 active (ratio 1.50)                       x1.10
+
+    Raw surge multiplier (product of all five factors)                         x2.0493
+    Multiplier cap check (maximum x3.00)                                    within cap
+    Applied surge multiplier                                                   x2.0493
+
+  FINAL PRICE
+    Base fare Rs. 288.00 x applied multiplier x2.0493                       Rs. 590.20
+    Maximum fare cap (not reached)                                        Rs. 2,000.00
+    FINAL RIDE PRICE                                                        Rs. 590.00
+
+  DRIVER ALLOCATION
+    Outcome : ASSIGNED to D4 Imran Khan (Hatchback, KA 03 EF 9012)
+    Why     : least-loaded of 3 free on-duty drivers for 18:40-19:21 (0 assigned rides, 0
+              scheduled min before this ride; ties go by driver order).
+
+    TAKEAWAY: Shows the demand ratio at 1.50 (3 free / 2 active) and a second overlapping ride.
+
+  STEP 6 - Request R5: 42 km in a storm, 90 min delay, 2 free drivers for 3 active requests
+  ----------------------------------------------------------------------------------------
+  PRICING EXPLANATION - Ride R5 | Vikram Singh
+  ----------------------------------------------------------------------------------------
+  Route      : Kempegowda Airport T2 -> Hosur
+  Trip       : 42.0 km | pickup 18:50 | weather Storm | flight delay 90 min
+  Driver slot: 18:50-20:24 (estimated travel 84 min + 10 min pickup/handover buffer)
+
+  BASE FARE (before surge)
+        Flag-fall charge                                                     Rs. 40.00
+        Distance  42.0 km x Rs. 13.00/km                                    Rs. 546.00
+        Time      84 min x Rs. 1.50/min                                     Rs. 126.00
+        Base fare (flag-fall + distance + time)                             Rs. 712.00
+
+  SURGE FACTORS
+    1. Distance     42.0 km (>30 km, very long trip)                             x1.25
+    2. Time of day  18:50 evening peak (17:00-21:00)                             x1.25
+    3. Weather      Storm                                                        x1.50
+    4. Flight delay 90 min delay (above 60 min band)                             x1.20
+    5. Demand       2 on-duty free / 3 active (ratio 0.67)                       x1.30
+
+    Raw surge multiplier (product of all five factors)                         x3.6563
+    CAP APPLIED: raw multiplier exceeds the multiplier cap                 x3.00 (max)
+    Applied surge multiplier                                                     x3.00
+
+  FINAL PRICE
+    Base fare Rs. 712.00 x applied multiplier x3.00                       Rs. 2,136.00
+    CAP APPLIED: surged fare exceeds the maximum fare cap                 Rs. 2,000.00
+    Fare-cap saving for the rider                                           Rs. 136.00
+    FINAL RIDE PRICE                                                      Rs. 2,000.00
+
+  DRIVER ALLOCATION
+    Outcome : ASSIGNED to D1 Ramesh Kumar (Sedan, KA 01 AB 1234)
+    Why     : least-loaded of 2 free on-duty drivers for 18:50-20:24 (1 assigned ride, 26
+              scheduled min before this ride; ties go by driver order).
+
+    TAKEAWAY: Shows BOTH protections: raw multiplier is clamped at x3.00 and the fare is capped
+              at Rs. 2,000.
+
+  STEP 7 - Request R6: 1 free driver (D2) for 4 active requests -> ratio 0.25
+  ----------------------------------------------------------------------------------------
+  PRICING EXPLANATION - Ride R6 | Kavya Rao
+  ----------------------------------------------------------------------------------------
+  Route      : Kempegowda Airport T2 -> Indiranagar
+  Trip       : 9.0 km | pickup 19:00 | weather Rain | flight delay 0 min
+  Driver slot: 19:00-19:28 (estimated travel 18 min + 10 min pickup/handover buffer)
+
+  BASE FARE (before surge)
+        Flag-fall charge                                                     Rs. 40.00
+        Distance  9.0 km x Rs. 13.00/km                                     Rs. 117.00
+        Time      18 min x Rs. 1.50/min                                      Rs. 27.00
+        Base fare (flag-fall + distance + time)                             Rs. 184.00
+
+  SURGE FACTORS
+    1. Distance     9.0 km (5-15 km, medium trip)                                x1.08
+    2. Time of day  19:00 evening peak (17:00-21:00)                             x1.25
+    3. Weather      Rain                                                         x1.20
+    4. Flight delay No flight delay                                              x1.00
+    5. Demand       1 on-duty free / 4 active (ratio 0.25)                       x1.55
+
+    Raw surge multiplier (product of all five factors)                          x2.511
+    Multiplier cap check (maximum x3.00)                                    within cap
+    Applied surge multiplier                                                    x2.511
+
+  FINAL PRICE
+    Base fare Rs. 184.00 x applied multiplier x2.511                        Rs. 462.02
+    Maximum fare cap (not reached)                                        Rs. 2,000.00
+    FINAL RIDE PRICE                                                        Rs. 462.00
+
+  DRIVER ALLOCATION
+    Outcome : ASSIGNED to D2 Suresh Patil (SUV, KA 01 CD 5678)
+    Why     : only free on-duty driver for 19:00-19:28 (currently 1 assigned ride, 80 scheduled
+              min).
+
+    TAKEAWAY: Shows the last free driver being allocated; every on-duty driver now holds a ride.
+
+  STEP 8 - Request R7: every on-duty driver is busy in the requested window
+  ----------------------------------------------------------------------------------------
+  PRICING EXPLANATION - Ride R7 | Nikhil Jain
+  ----------------------------------------------------------------------------------------
+  Route      : Kempegowda Airport T2 -> Koramangala
+  Trip       : 18.0 km | pickup 19:10 | weather Rain | flight delay 0 min
+  Driver slot: 19:10-19:56 (estimated travel 36 min + 10 min pickup/handover buffer)
+
+  BASE FARE (before surge)
+        Flag-fall charge                                                     Rs. 40.00
+        Distance  18.0 km x Rs. 13.00/km                                    Rs. 234.00
+        Time      36 min x Rs. 1.50/min                                      Rs. 54.00
+        Base fare (flag-fall + distance + time)                             Rs. 328.00
+
+  SURGE FACTORS
+    1. Distance     18.0 km (15-30 km, long trip)                                x1.15
+    2. Time of day  19:10 evening peak (17:00-21:00)                             x1.25
+    3. Weather      Rain                                                         x1.20
+    4. Flight delay No flight delay                                              x1.00
+    5. Demand       0 on-duty free / 5 active (ratio 0.00)                       x1.85
+
+    Raw surge multiplier (product of all five factors)                         x3.1913
+    CAP APPLIED: raw multiplier exceeds the multiplier cap                 x3.00 (max)
+    Applied surge multiplier                                                     x3.00
+
+  FINAL PRICE
+    Base fare Rs. 328.00 x applied multiplier x3.00                         Rs. 984.00
+    Maximum fare cap (not reached)                                        Rs. 2,000.00
+    FINAL QUOTED PRICE (not charged - request rejected)                     Rs. 984.00
+
+  DRIVER ALLOCATION
+    Outcome : REJECTED - no driver allocated, slot left unassigned
+    Why     : No on-duty driver is free during 19:10-19:56 (pickup + estimated travel + 10 min
+              buffer).
+
+    TAKEAWAY: Shows conflict prevention: the request is REJECTED instead of double-booking a
+              driver.
+
+  STEP 9 - Rider Kavya Rao cancels R6; driver D2 is released for slot 19:00-19:28.
+  ----------------------------------------------------------------------------------------
+  R6 status is now CANCELLED. R7 stays REJECTED - rejected requests are not queued.
+
+  ID   Rider             Driver slot        Status    Driver    Final fare
+  --------------------------------------------------------------------------
+  R1   Meera Iyer        06:15-06:41        ASSIGNED  D1           Rs. 181
+  R2   Rahul Verma       08:00-09:20        ASSIGNED  D2         Rs. 1,125
+  R3   Aarav Mehta       18:30-19:29        ASSIGNED  D3           Rs. 964
+  R4   Sneha Reddy       18:40-19:21        ASSIGNED  D4           Rs. 590
+  R5   Vikram Singh      18:50-20:24        ASSIGNED  D1         Rs. 2,000
+  R6   Kavya Rao         19:00-19:28        CANCELLED D2           Rs. 462
+  R7   Nikhil Jain       19:10-19:56        REJECTED  -            Rs. 984
+
+  STEP 10 - Request R8: D2 is free again because R6 was cancelled
+  ----------------------------------------------------------------------------------------
+  PRICING EXPLANATION - Ride R8 | Farhan Ali
+  ----------------------------------------------------------------------------------------
+  Route      : Kempegowda Airport T2 -> Jayanagar
+  Trip       : 12.0 km | pickup 19:20 | weather Rain | flight delay 0 min
+  Driver slot: 19:20-19:54 (estimated travel 24 min + 10 min pickup/handover buffer)
+
+  BASE FARE (before surge)
+        Flag-fall charge                                                     Rs. 40.00
+        Distance  12.0 km x Rs. 13.00/km                                    Rs. 156.00
+        Time      24 min x Rs. 1.50/min                                      Rs. 36.00
+        Base fare (flag-fall + distance + time)                             Rs. 232.00
+
+  SURGE FACTORS
+    1. Distance     12.0 km (5-15 km, medium trip)                               x1.08
+    2. Time of day  19:20 evening peak (17:00-21:00)                             x1.25
+    3. Weather      Rain                                                         x1.20
+    4. Flight delay No flight delay                                              x1.00
+    5. Demand       1 on-duty free / 4 active (ratio 0.25)                       x1.55
+
+    Raw surge multiplier (product of all five factors)                          x2.511
+    Multiplier cap check (maximum x3.00)                                    within cap
+    Applied surge multiplier                                                    x2.511
+
+  FINAL PRICE
+    Base fare Rs. 232.00 x applied multiplier x2.511                        Rs. 582.55
+    Maximum fare cap (not reached)                                        Rs. 2,000.00
+    FINAL RIDE PRICE                                                        Rs. 583.00
+
+  DRIVER ALLOCATION
+    Outcome : ASSIGNED to D2 Suresh Patil (SUV, KA 01 CD 5678)
+    Why     : only free on-duty driver for 19:20-19:54 (currently 1 assigned ride, 80 scheduled
+              min).
+
+    TAKEAWAY: Shows that a cancellation really frees the slot: D2 takes R8, which overlaps
+              several other rides.
+
+  ========================================================================================
+  DEMO SUMMARY - 8 requests: 6 assigned (active), 1 rejected, 1 cancelled
+  ========================================================================================
+
+  ID   Driver             Vehicle       Type            Duty      Active slot(s)
+  ----------------------------------------------------------------------------------------
+  D1   Ramesh Kumar       KA 01 AB 1234 Sedan           ON DUTY   06:15-06:41, 18:50-20:24
+  D2   Suresh Patil       KA 01 CD 5678 SUV             ON DUTY   08:00-09:20, 19:20-19:54
+  D3   Priya Nair         KA 05 MN 7788 Sedan           ON DUTY   18:30-19:29
+  D4   Imran Khan         KA 03 EF 9012 Hatchback       ON DUTY   18:40-19:21
+  D5   Deepak Rao         KA 51 GH 3456 Tempo Traveller OFF DUTY  -
+
+  ID   Rider             Driver slot        Status    Driver    Final fare
+  --------------------------------------------------------------------------
+  R1   Meera Iyer        06:15-06:41        ASSIGNED  D1           Rs. 181
+  R2   Rahul Verma       08:00-09:20        ASSIGNED  D2         Rs. 1,125
+  R3   Aarav Mehta       18:30-19:29        ASSIGNED  D3           Rs. 964
+  R4   Sneha Reddy       18:40-19:21        ASSIGNED  D4           Rs. 590
+  R5   Vikram Singh      18:50-20:24        ASSIGNED  D1         Rs. 2,000
+  R6   Kavya Rao         19:00-19:28        CANCELLED D2           Rs. 462
+  R7   Nikhil Jain       19:10-19:56        REJECTED  -            Rs. 984
+  R8   Farhan Ali        19:20-19:54        ASSIGNED  D2           Rs. 583
+
+
+  ----------------------------------------------------------------------------------------
+  Drivers: 0 (0 on duty) | Ride requests: 0 (0 active)
+  ----------------------------------------------------------------------------------------
+    1. Add a driver
+    2. Change a driver's duty status
+    3. Request a ride (calculate fare + auto-allocate a driver)
+    4. View drivers
+    5. View ride requests / full pricing breakdown
+    6. View a driver's schedule
+    7. Cancel a ride (release the driver's slot)
+    8. Run built-in demo scenario
+    9. View pricing rules and caps
+    0. Exit
+  Select an option: 0
+
+  Goodbye. Drive safe!
